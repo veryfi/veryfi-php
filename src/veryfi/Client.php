@@ -149,8 +149,10 @@ class Client
      *
      * @param string $client_id Client id provided by Veryfi.
      * @param string $client_secret Client secret provided by Veryfi.
-     * @param string $username Username provided by Veryfi.
-     * @param string $api_key Api key provided by Veryfi.
+     * @param string $username Username provided by Veryfi. Required for legacy keys; omit for client-scoped (`vrfk_`) keys.
+     * @param string $api_key Api key provided by Veryfi. Client-scoped keys (recommended) start with
+     *                        `vrfk_` and are sent as `Authorization: Bearer <key>`; any other key is
+     *                        sent as `Authorization: apikey <username>:<key>`.
      * @param string $base_url Base url of Veryfi by default 'https://api.veryfi.com/api/',
      * @param string $api_version Api version to use Veryfi, currently v8
      * @param int $api_timeout Api timeout for call Veryfi api, by default 120
@@ -158,8 +160,8 @@ class Client
     public function __construct(
         string $client_id,
         string $client_secret,
-        string $username,
-        string $api_key,
+        string $username = '',
+        string $api_key = '',
         string $base_url = 'https://api.veryfi.com/api/',
         string $api_version = 'v8',
         int $api_timeout = 120
