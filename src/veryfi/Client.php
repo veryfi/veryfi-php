@@ -29,6 +29,7 @@ use veryfi\checks\GetChecks;
 use veryfi\checks\ProcessCheck;
 use veryfi\checks\ProcessCheckBase64;
 use veryfi\checks\ProcessCheckUrl;
+use veryfi\client\BearerRouteGuard;
 use veryfi\client\Exec;
 use veryfi\client\GetHeaders;
 use veryfi\client\GetUrl;
@@ -189,7 +190,7 @@ class Client
     use DeleteBankStatement, GetBankStatement, GetBankStatements, ProcessBankStatement, ProcessBankStatementUrl, ProcessBankStatementBase64;
     use DeleteBusinessCard, GetBusinessCard, GetBusinessCards, ProcessBusinessCard, ProcessBusinessCardBase64, ProcessBusinessCardUrl;
     use DeleteCheck, GetCheck, GetChecks, ProcessCheck, ProcessCheckBase64, ProcessCheckUrl;
-    use Exec, GetHeaders, GetUrl, GenerateSignature, Request, VeryfiSignature;
+    use BearerRouteGuard, Exec, GetHeaders, GetUrl, GenerateSignature, Request, VeryfiSignature;
     use DeleteDocument, GetDocument, GetDocuments, ProcessDocument, ProcessDocumentBase64, ProcessDocumentUrl, UpdateDocument;
     use AddTag, AddTags, DeleteTags, ReplaceTags, GetTags, GetDocumentTags, DeleteTag;
     use DeleteW2, GetW2, GetW2s, ProcessW2, ProcessW2Base64, ProcessW2Url;

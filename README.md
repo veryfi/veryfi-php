@@ -57,6 +57,8 @@ $veryfi_client = new Client(
 
 Client-scoped keys only work with API v8 (the default `$api_version`); constructing a client with a `vrfk_` key and any other version throws an `InvalidArgumentException`.
 
+A few endpoints still only accept username + API key auth (`get_release_notifications`, `get_ocr_counts`, the client-keys and TLS-certificate methods, and `get_tags`, which only exists on API v7). With a `vrfk_` key, these methods throw an `InvalidArgumentException` before any request is sent; the full list is `Client::BEARER_BLOCKED_ROUTES`.
+
 #### Legacy username + API key
 
 Any other key is treated as a legacy key and sent as `Authorization: apikey <username>:<key>`, so both `$username` and `$api_key` are required:

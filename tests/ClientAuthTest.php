@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use veryfi\Client;
 
@@ -94,5 +95,87 @@ class ClientAuthTest extends TestCase
         $client = new Client('cid', 'secret', 'user', 'legacykey', 'https://api.veryfi.com/api/', 'v7');
         $this->assertSame('apikey user:legacykey', $this->headers_of($client)['Authorization']);
         $this->assertSame('v7', $client->api_version);
+    }
+
+    private function recording_client(string $username, string $api_key, int $expected_sends): Client
+    {
+        $client = $this->getMockBuilder(Client::class)
+            ->onlyMethods(['exec_curl'])
+            ->setConstructorArgs(['cid', 'secret', $username, $api_key])
+            ->getMock();
+        $client->expects($this->exactly($expected_sends))
+            ->method('exec_curl')
+            ->willReturn('{}');
+        return $client;
+    }
+
+    public static function bearerBlockedCallProvider(): iterable
+    {
+        yield 'release notifications' => ['get_release_notifications', [], 'GET /api/v1/release-notifications'];
+        yield 'ocr counts' => ['get_ocr_counts', [], 'GET /api/v8/partner/ocr-counts'];
+        yield 'list client keys' => ['get_client_keys', [], 'GET /api/v8/partner/client-keys'];
+        yield 'create client keys' => ['create_client_keys', [], 'POST /api/v8/partner/client-keys'];
+        yield 'reset client keys' => ['reset_client_keys', [], 'POST /api/v8/partner/client-keys/reset'];
+        yield 'delete client key' => ['delete_client_key', [12], 'DELETE /api/v8/partner/client-keys/12'];
+        yield 'list tls certificates' => ['get_tls_certificates', [], 'GET /api/v8/partner/settings/tls-certificate'];
+        yield 'create tls certificate' => ['create_tls_certificate', [['certificate' => 'pem']], 'POST /api/v8/partner/settings/tls-certificate'];
+        yield 'delete tls certificate' => ['delete_tls_certificate', [34], 'DELETE /api/v8/partner/settings/tls-certificate/34'];
+        yield 'tags (v7 only)' => ['get_tags', [], 'GET /api/v8/partner/tags'];
+    }
+
+    #[DataProvider('bearerBlockedCallProvider')]
+    public function test_client_scoped_key_fails_early_on_routes_that_reject_bearer(
+        string $method,
+        array $arguments,
+        string $route
+    ): void {
+        $client = $this->recording_client('', 'vrfk_abc123', 0);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("Client-scoped (vrfk_) API keys can't call $route;");
+        $client->$method(...$arguments);
+    }
+
+    public function test_blocked_route_messages_explain_the_reason(): void
+    {
+        try {
+            $this->recording_client('', 'vrfk_abc123', 0)->get_ocr_counts();
+            $this->fail('Expected InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringEndsWith('this endpoint only accepts username + API key auth.', $e->getMessage());
+        }
+        try {
+            $this->recording_client('', 'vrfk_abc123', 0)->get_tags();
+            $this->fail('Expected InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('only exists on API v7', $e->getMessage());
+        }
+    }
+
+    #[DataProvider('bearerBlockedCallProvider')]
+    public function test_legacy_key_is_not_affected_by_bearer_route_guard(
+        string $method,
+        array $arguments,
+        string $route
+    ): void {
+        $this->assertSame('{}', $this->recording_client('user', 'legacykey', 1)->$method(...$arguments));
+    }
+
+    public static function bearerAllowedCallProvider(): iterable
+    {
+        yield 'v1 api keys list' => ['get_api_keys', []];
+        yield 'v1 api key verify' => ['verify_api_key', []];
+        yield 'v1 api key rotate' => ['rotate_api_key', [5]];
+        yield 'v1 api key permissions' => ['get_api_key_permissions', []];
+        yield 'documents' => ['get_documents', []];
+        yield 'blueprints (PLAT-9702)' => ['get_blueprints', []];
+        yield 'tax lines (PLAT-9702)' => ['get_tax_lines', [1]];
+        yield 'openapi schema (PLAT-9702)' => ['get_openapi_schema', []];
+        yield 'document tags' => ['get_document_tags', [1]];
+    }
+
+    #[DataProvider('bearerAllowedCallProvider')]
+    public function test_client_scoped_key_still_sends_allowed_routes(string $method, array $arguments): void
+    {
+        $this->assertSame('{}', $this->recording_client('', 'vrfk_abc123', 1)->$method(...$arguments));
     }
 }

@@ -12,6 +12,7 @@ trait Request
      * @param string|null $api_version API version override for endpoints outside the configured version.
      * @param bool $partner Whether the route is under the partner namespace.
      * @return string A JSON of the response data.
+     * @throws \InvalidArgumentException If a client-scoped (`vrfk_`) key calls a route that rejects it.
      */
     protected function request(string $http_verb,
                                string $endpoint_name,
@@ -28,11 +29,13 @@ trait Request
             }
         }
 
+        $version = $api_version ?? $this->api_version;
+        $namespace = $partner ? '/partner' : '';
+        $this->assert_route_accepts_api_key($http_verb, "/api/$version$namespace$endpoint_name");
+
         if ($api_version === null && $partner) {
             $api_url = "$this->extend_url$endpoint_name";
         } else {
-            $version = $api_version ?? $this->api_version;
-            $namespace = $partner ? '/partner' : '';
             $api_url = "$this->base_url$version$namespace$endpoint_name";
         }
 
