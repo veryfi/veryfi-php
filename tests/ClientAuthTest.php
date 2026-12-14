@@ -74,4 +74,25 @@ class ClientAuthTest extends TestCase
         ));
         $this->assertSame($expected, $headers['X-Veryfi-Request-Signature']);
     }
+
+    public function test_client_scoped_key_rejects_non_v8_api_version(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Client-scoped (vrfk_) API keys only work with API v8');
+        new Client('cid', 'secret', '', 'vrfk_abc123', 'https://api.veryfi.com/api/', 'v7');
+    }
+
+    public function test_client_scoped_key_accepts_explicit_v8(): void
+    {
+        $client = new Client('cid', 'secret', '', 'vrfk_abc123', 'https://api.veryfi.com/api/', 'v8');
+        $this->assertSame('Bearer vrfk_abc123', $this->headers_of($client)['Authorization']);
+        $this->assertSame('v8', $client->api_version);
+    }
+
+    public function test_legacy_key_still_works_with_v7(): void
+    {
+        $client = new Client('cid', 'secret', 'user', 'legacykey', 'https://api.veryfi.com/api/', 'v7');
+        $this->assertSame('apikey user:legacykey', $this->headers_of($client)['Authorization']);
+        $this->assertSame('v7', $client->api_version);
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace veryfi;
 
 use Exception;
+use InvalidArgumentException;
 use veryfi\anydocs\DeleteAnyDocument;
 use veryfi\anydocs\GetAnyDocument;
 use veryfi\anydocs\GetAnyDocuments;
@@ -154,8 +155,10 @@ class Client
      *                        `vrfk_` and are sent as `Authorization: Bearer <key>`; any other key is
      *                        sent as `Authorization: apikey <username>:<key>`.
      * @param string $base_url Base url of Veryfi by default 'https://api.veryfi.com/api/',
-     * @param string $api_version Api version to use Veryfi, currently v8
+     * @param string $api_version Api version to use Veryfi, currently v8. Client-scoped (`vrfk_`) keys
+     *                            require v8.
      * @param int $api_timeout Api timeout for call Veryfi api, by default 120
+     * @throws InvalidArgumentException If a client-scoped (`vrfk_`) key is used with an API version other than v8.
      */
     public function __construct(
         string $client_id,
@@ -166,6 +169,11 @@ class Client
         string $api_version = 'v8',
         int $api_timeout = 120
     ) {
+        if (str_starts_with($api_key, 'vrfk_') && $api_version !== 'v8') {
+            throw new InvalidArgumentException(
+                "Client-scoped (vrfk_) API keys only work with API v8; got api_version '$api_version'."
+            );
+        }
         $this->client_id = $client_id;
         $this->client_secret = $client_secret;
         $this->username = $username;

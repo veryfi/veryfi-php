@@ -55,6 +55,8 @@ $veryfi_client = new Client(
 );
 ```
 
+Client-scoped keys only work with API v8 (the default `$api_version`); constructing a client with a `vrfk_` key and any other version throws an `InvalidArgumentException`.
+
 #### Legacy username + API key
 
 Any other key is treated as a legacy key and sent as `Authorization: apikey <username>:<key>`, so both `$username` and `$api_key` are required:
