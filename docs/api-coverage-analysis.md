@@ -14,7 +14,7 @@ This report does **not** change SDK source. It compares each documented operatio
 - Public surface: a single `Client` class composed from resource traits under `src/veryfi/`.
 - HTTP: custom cURL client in `src/veryfi/client/Request.php` (no extra HTTP library).
 - Base URL: `https://api.veryfi.com/api/` + `v8` + `/partner` (`GetUrl.php`).
-- Auth: `Client-ID` header, `Authorization: apikey {username}:{api_key}`, plus HMAC `X-Veryfi-Request-Timestamp` / `X-Veryfi-Request-Signature` (`GetHeaders.php`, `GenerateSignature.php`). Matches [standard key authentication](https://docs.veryfi.com/api/getting-started/authentication/standard-keys/).
+- Auth: `Client-ID` header, `Authorization: Bearer {api_key}` for client-scoped `vrfk_` keys or `Authorization: apikey {username}:{api_key}` for legacy keys, plus HMAC `X-Veryfi-Request-Timestamp` / `X-Veryfi-Request-Signature` (`GetHeaders.php`, `GenerateSignature.php`). Matches [standard key authentication](https://docs.veryfi.com/api/getting-started/authentication/standard-keys/).
 - Responses: raw JSON **strings** (`string` return types). The only public request models are `LineItem`, `LineItemUpdate`, and `SharedLineItem`.
 - Extra parameters: most methods accept `$kwargs` and merge them into the payload.
 - Upload modes: many resources expose three helpers for one POST route — filesystem (`file` / `CURLFile`), base64 (`file_data`), and URL (`file_url` / `file_urls`).
@@ -297,7 +297,7 @@ No implementation priority remains for current documented operations. Future wor
 
 | Topic | Docs | SDK |
 |---|---|---|
-| Auth | Client ID + API key/request signature; v1 API-key management | Existing standard-key HMAC authentication is reused. v1 management routes are selected per operation. |
+| Auth | Client ID + API key/request signature; v1 API-key management | Client-scoped `vrfk_` keys use `Bearer`; legacy keys use `apikey`. HMAC request signing is the same for both. v1 management routes are selected per operation. |
 | Pagination | Query parameters such as `page` and `page_size` | All GET option arrays are RFC 3986 query strings. Responses remain raw JSON strings, consistent with the SDK. |
 | Async | Receipts body flag plus dedicated AnyDocs/bank/check/parse async routes | Receipts supports `async` through process options; dedicated async methods are public for all documented routes. |
 | File upload | JSON URL/base64/S3 modes and multipart `file` | Existing upload helpers remain; classify/split local-file helpers added; all `CURLFile` payloads use multipart. |

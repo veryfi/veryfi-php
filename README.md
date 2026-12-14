@@ -38,6 +38,33 @@ require_once "path_to_your_vendor_autoload";
 // Then use the Veryfi API
 use veryfi\Client;
 ```
+
+### Authentication
+
+The client picks the `Authorization` header from the shape of `$api_key`. Every request also sends your `CLIENT-ID` and an `X-Veryfi-Request-Signature` signed with your client secret, whichever key type you use.
+
+#### Client-scoped keys (recommended)
+
+Client-scoped API keys start with `vrfk_`. They are sent as `Authorization: Bearer <key>` and aren't tied to a user, so no username is needed:
+
+```php
+$veryfi_client = new Client(
+    client_id: 'your_client_id',
+    client_secret: 'your_client_secret',
+    api_key: 'vrfk_your_client_scoped_key'
+);
+```
+
+#### Legacy username + API key
+
+Any other key is treated as a legacy key and sent as `Authorization: apikey <username>:<key>`, so both `$username` and `$api_key` are required:
+
+```php
+$veryfi_client = new Client($client_id, $client_secret, 'your_username', 'your_api_key');
+```
+
+Legacy keys keep working; we recommend moving to client-scoped keys.
+
 ### Process a document
 ```php
 $client_id = 'your_client_id';
