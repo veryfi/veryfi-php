@@ -178,4 +178,56 @@ class ClientAuthTest extends TestCase
     {
         $this->assertSame('{}', $this->recording_client('', 'vrfk_abc123', 1)->$method(...$arguments));
     }
+
+    public function test_client_scoped_key_fails_early_when_api_version_is_changed_to_v7(): void
+    {
+        $client = $this->recording_client('', 'vrfk_abc123', 0);
+        $client->api_version = 'v7';
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            "Client-scoped (vrfk_) API keys can't call GET /api/v7/partner/documents; they only work with API v8"
+        );
+        $client->get_documents();
+    }
+
+    public function test_legacy_key_still_sends_when_api_version_is_changed_to_v7(): void
+    {
+        $client = $this->recording_client('user', 'legacykey', 1);
+        $client->api_version = 'v7';
+        $this->assertSame('{}', $client->get_documents());
+    }
+
+    public function test_bearer_route_guard_is_by_route_not_only_version(): void
+    {
+        $guard = new ReflectionMethod(Client::class, 'assert_route_accepts_api_key');
+        $client = new Client('cid', 'secret', '', 'vrfk_abc123');
+
+        // Allowed: v8 routes PLAT-9702 opens up, and the v1 API-key settings routes.
+        foreach ([
+            ['GET', '/api/v8/partner/blueprints/'],
+            ['GET', '/api/v8/partner/bank-statements/schema/'],
+            ['POST', '/api/v8/partner/parse/mcp/'],
+            ['DELETE', '/api/v8/partner/documents/1/tax-lines/2/'],
+            ['DELETE', '/api/v8/partner/documents/1/tags/2/'],
+            ['GET', '/api/v1/partner/settings/api-keys/'],
+            ['POST', '/api/v1/partner/settings/api-keys/5/rotate/'],
+        ] as [$verb, $path]) {
+            $guard->invoke($client, $verb, $path);
+        }
+
+        // Refused: listed routes, v7, and v1 outside the API-key settings routes.
+        foreach ([
+            ['DELETE', '/api/v8/partner/tags/3/'],
+            ['GET', '/api/v7/partner/documents/'],
+            ['GET', '/api/v1/partner/settings/api-keys-other/'],
+            ['GET', '/api/v1/partner/documents/'],
+        ] as [$verb, $path]) {
+            try {
+                $guard->invoke($client, $verb, $path);
+                $this->fail("Expected $verb $path to be refused");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringStartsWith("Client-scoped (vrfk_) API keys can't call $verb ", $e->getMessage());
+            }
+        }
+    }
 }

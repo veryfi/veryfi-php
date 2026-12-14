@@ -59,6 +59,8 @@ Client-scoped keys only work with API v8 (the default `$api_version`); construct
 
 A few endpoints still only accept username + API key auth (`get_release_notifications`, `get_ocr_counts`, the client-keys and TLS-certificate methods, and `get_tags`, which only exists on API v7). With a `vrfk_` key, these methods throw an `InvalidArgumentException` before any request is sent; the full list is `Client::BEARER_BLOCKED_ROUTES`.
 
+The same early check also refuses any `vrfk_` call outside API v8 (for example after changing `$client->api_version` to `v7`), except the v1 API-key settings routes (`/api/v1/partner/settings/api-keys...`), which accept client-scoped keys.
+
 #### Legacy username + API key
 
 Any other key is treated as a legacy key and sent as `Authorization: apikey <username>:<key>`, so both `$username` and `$api_key` are required:
