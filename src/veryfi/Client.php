@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace veryfi;
 
 use Exception;
+use InvalidArgumentException;
 use veryfi\anydocs\DeleteAnyDocument;
 use veryfi\anydocs\GetAnyDocument;
 use veryfi\anydocs\GetAnyDocuments;
@@ -28,6 +29,7 @@ use veryfi\checks\GetChecks;
 use veryfi\checks\ProcessCheck;
 use veryfi\checks\ProcessCheckBase64;
 use veryfi\checks\ProcessCheckUrl;
+use veryfi\client\BearerRouteGuard;
 use veryfi\client\Exec;
 use veryfi\client\GetHeaders;
 use veryfi\client\GetUrl;
@@ -154,8 +156,10 @@ class Client
      *                        `vrfk_` and are sent as `Authorization: Bearer <key>`; any other key is
      *                        sent as `Authorization: apikey <username>:<key>`.
      * @param string $base_url Base url of Veryfi by default 'https://api.veryfi.com/api/',
-     * @param string $api_version Api version to use Veryfi, currently v8
+     * @param string $api_version Api version to use Veryfi, currently v8. Client-scoped (`vrfk_`) keys
+     *                            require v8.
      * @param int $api_timeout Api timeout for call Veryfi api, by default 120
+     * @throws InvalidArgumentException If a client-scoped (`vrfk_`) key is used with an API version other than v8.
      */
     public function __construct(
         string $client_id,
@@ -166,6 +170,11 @@ class Client
         string $api_version = 'v8',
         int $api_timeout = 120
     ) {
+        if (str_starts_with($api_key, 'vrfk_') && $api_version !== 'v8') {
+            throw new InvalidArgumentException(
+                "Client-scoped (vrfk_) API keys only work with API v8; got api_version '$api_version'."
+            );
+        }
         $this->client_id = $client_id;
         $this->client_secret = $client_secret;
         $this->username = $username;
@@ -181,7 +190,7 @@ class Client
     use DeleteBankStatement, GetBankStatement, GetBankStatements, ProcessBankStatement, ProcessBankStatementUrl, ProcessBankStatementBase64;
     use DeleteBusinessCard, GetBusinessCard, GetBusinessCards, ProcessBusinessCard, ProcessBusinessCardBase64, ProcessBusinessCardUrl;
     use DeleteCheck, GetCheck, GetChecks, ProcessCheck, ProcessCheckBase64, ProcessCheckUrl;
-    use Exec, GetHeaders, GetUrl, GenerateSignature, Request, VeryfiSignature;
+    use BearerRouteGuard, Exec, GetHeaders, GetUrl, GenerateSignature, Request, VeryfiSignature;
     use DeleteDocument, GetDocument, GetDocuments, ProcessDocument, ProcessDocumentBase64, ProcessDocumentUrl, UpdateDocument;
     use AddTag, AddTags, DeleteTags, ReplaceTags, GetTags, GetDocumentTags, DeleteTag;
     use DeleteW2, GetW2, GetW2s, ProcessW2, ProcessW2Base64, ProcessW2Url;
